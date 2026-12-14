@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import { ArrowLeft, MapPin, DollarSign, Clock, Building, Sparkles, ExternalLink, CheckCircle2, X, Briefcase } from 'lucide-react';
+import { ArrowLeft, MapPin, DollarSign, Clock, Building, Sparkles, ExternalLink, CheckCircle2, X, Briefcase, AlertTriangle, RefreshCw } from 'lucide-react';
 import { addApplication } from '../../store/applicationsSlice';
 import { useToast } from '../../context/ToastContext';
-import jobsData from '../../data/jobs.json';
+import { useJobs } from '../../hooks/useJobs';
 import './JobDetail.css';
 
 /**
@@ -20,8 +20,11 @@ export default function JobDetail() {
 
   const [showApplyModal, setShowApplyModal] = useState(false);
 
+  // Reuse shared jobs fetched by useJobs() so navigating from Jobs doesn't refetch
+  const { jobs, isLoading, error, retry } = useJobs();
+
   // Find job matching URL param jobId
-  const job = jobsData.find((j) => j.id === jobId);
+  const job = jobs.find((j) => j.id === jobId);
 
   const handleApplyClick = () => {
     if (!job) return;
@@ -78,6 +81,52 @@ export default function JobDetail() {
 
     setShowApplyModal(false);
   };
+
+  if (isLoading) {
+    return (
+      <div className="job-detail-page">
+        <div className="container job-detail-container">
+          <Link to="/jobs" className="back-link">
+            <ArrowLeft size={16} /> Back to Jobs
+          </Link>
+          <div className="job-detail-card job-detail-skeleton" aria-label="Loading job details">
+            <div className="detail-header-top">
+              <div className="detail-skeleton-box detail-skeleton-logo" />
+              <div className="detail-skeleton-header">
+                <div className="detail-skeleton-box detail-skeleton-company" />
+                <div className="detail-skeleton-box detail-skeleton-title" />
+              </div>
+            </div>
+            <div className="detail-skeleton-box detail-skeleton-meta" />
+            <div className="detail-skeleton-box detail-skeleton-line" />
+            <div className="detail-skeleton-box detail-skeleton-line-short" />
+            <div className="detail-skeleton-box detail-skeleton-btn" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="job-detail-page">
+        <div className="container job-detail-container">
+          <Link to="/jobs" className="back-link">
+            <ArrowLeft size={16} /> Back to All Jobs
+          </Link>
+          <div className="job-detail-error-card" role="alert">
+            <AlertTriangle size={44} className="detail-error-icon" />
+            <h2>Failed to load job details</h2>
+            <p>{error}</p>
+            <button type="button" onClick={retry} className="btn btn-primary btn-detail-retry mt-3">
+              <RefreshCw size={16} />
+              <span>Retry</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!job) {
     return (

@@ -41,28 +41,6 @@ export default function Profile() {
   const skillErrors = getSkillErrors(newSkill);
   const isSkillFormValid = Object.keys(skillErrors).length === 0 && newSkill.name.trim() !== '' && newSkill.level !== '';
 
-  // Add Skill Form state (plain React state)
-  const [newSkill, setNewSkill] = useState({
-    name: '',
-    level: '',
-  });
-  const [skillTouched, setSkillTouched] = useState({});
-
-  // Skill Form validation rules: name required, level required
-  const getSkillErrors = (values) => {
-    const errs = {};
-    if (!values.name.trim()) {
-      errs.name = 'Skill name is required.';
-    }
-    if (!values.level) {
-      errs.level = 'Skill level is required (Beginner, Intermediate, Advanced).';
-    }
-    return errs;
-  };
-
-  const skillErrors = getSkillErrors(newSkill);
-  const isSkillFormValid = Object.keys(skillErrors).length === 0 && newSkill.name.trim() !== '' && newSkill.level !== '';
-
   // Initial State setup
   const [profile, setProfile] = useState({
     fullName: '',
@@ -540,16 +518,13 @@ export default function Profile() {
             </div>
           </div>
 
-<<<<<<< HEAD
-=======
           {/* SECTION 3B: GITHUB INSIGHTS CARD */}
           <GitHubInsightsCard
             savedGithubUrl={savedGithubUrl}
             hasUnsavedChange={(profile.githubUrl || '').trim() !== (savedGithubUrl || '').trim()}
           />
 
->>>>>>> b5fa1ea (Add GitHub insights and related UI updates)
-  {/* SECTION 4: DYNAMIC SKILLS EDITOR & ADD SKILL FORM */ }
+          {/* SECTION 4: DYNAMIC SKILLS EDITOR & ADD SKILL FORM */}
   <div className="profile-card">
     <div className="card-section-header">
       <Award size={22} className="section-header-icon" />

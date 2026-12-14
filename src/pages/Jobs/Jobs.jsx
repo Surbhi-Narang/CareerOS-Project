@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { Search, MapPin, Briefcase, DollarSign, Filter, ExternalLink, CheckCircle2, RotateCcw, Building, Sparkles, X, Clock, ArrowUpDown, ChevronDown, Check, AlertTriangle, RefreshCw } from 'lucide-react';
 import { addApplication } from '../../store/applicationsSlice';
 import { useToast } from '../../context/ToastContext';
-import jobsData from '../../data/jobs.json';
+import { useJobs } from '../../hooks/useJobs';
 import './Jobs.css';
 
 /**
@@ -82,41 +82,13 @@ export default function Jobs() {
   const { showToast } = useToast();
   const searchInputRef = useRef(null);
 
-  // Job data state with 800ms loading skeleton & error handling
-  const [jobs, setJobs] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  // Shared fetched jobs state from /data/jobs.json (cached across Jobs & JobDetail)
+  const { jobs, isLoading, error: loadError, retry: retryLoadJobs } = useJobs();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMode, setSelectedMode] = useState('All'); // 'All' | 'Remote' | 'Onsite' | 'Hybrid'
   const [selectedType, setSelectedType] = useState('All'); // 'All' | 'Internship' | 'Full-time Placement'
   const [sortBy, setSortBy] = useState('Newest'); // 'Newest' | 'Salary'
-
-  // Load jobs with ~800ms simulated network loading state
-  const loadJobs = useCallback(() => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    const timer = setTimeout(() => {
-      try {
-        if (!jobsData || !Array.isArray(jobsData)) {
-          throw new Error('Unable to read job listings.');
-        }
-        setJobs(jobsData);
-        setIsLoading(false);
-      } catch (err) {
-        setLoadError('Failed to load job listings. Please check your connection and try again.');
-        setIsLoading(false);
-      }
-    }, 800);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const cleanup = loadJobs();
-    return cleanup;
-  }, [loadJobs]);
 
   // Syllabus Topic: useRef for auto-focusing search input on mount
   useEffect(() => {
@@ -386,7 +358,7 @@ export default function Jobs() {
             <AlertTriangle size={44} className="error-icon" />
             <h3 className="error-title">Failed to load jobs</h3>
             <p className="error-desc">{loadError}</p>
-            <button onClick={loadJobs} className="btn btn-primary btn-retry mt-3">
+            <button type="button" onClick={retryLoadJobs} className="btn btn-primary btn-retry mt-3">
               <RefreshCw size={16} />
               <span>Retry</span>
             </button>
