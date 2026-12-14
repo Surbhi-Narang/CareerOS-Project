@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useAuth } from '../../hooks/useAuth';
 import { selectApplications } from '../../store/applicationsSlice';
+import { extractGitHubUsername, getCachedGitHubInsights } from '../Profile/GitHubInsightsCard';
 import { TrendingUp, Kanban, Target, Award, ArrowRight, UserCheck, Sparkles, BookOpen, AlertCircle, CheckCircle2 } from 'lucide-react';
 import './Dashboard.css';
 
@@ -54,12 +55,17 @@ export default function Dashboard() {
   const completenessPercentage = calculateCompleteness();
   const skillsCount = profileData?.skills?.length || (user?.skills?.length || 3);
 
+  // Check if live GitHub insights have been loaded for the saved GitHub username
+  const githubUsername = extractGitHubUsername(profileData?.githubUrl || user?.githubUrl || '');
+  const hasGitHubBonus = Boolean(githubUsername && getCachedGitHubInsights(githubUsername));
+
   // Calculate Weighted Readiness Score (0 - 100)
   // Formula:
   // - Profile Completeness: up to 30 pts
-  // - Skills Added: 5 pts per skill up to 30 pts
+  // - Skills Added: 6 pts per skill up to 30 pts
   // - External Links: 10 pts per link (GitHub, LeetCode, LinkedIn) up to 30 pts
   // - Applications Tracked: 10 pts if apps > 0
+  // - GitHub Insights Loaded Bonus: +5 pts when GitHub data is fetched
   const calculateReadinessScore = () => {
     let score = 0;
 
@@ -79,6 +85,9 @@ export default function Dashboard() {
 
     // 4. Applications Tracked (max 10)
     if (applicationsCount > 0) score += 10;
+
+    // 5. Small bonus when GitHub data is loaded
+    if (hasGitHubBonus) score += 5;
 
     return Math.min(score, 100);
   };
@@ -179,6 +188,12 @@ export default function Dashboard() {
                 <span>Skills: {skillsCount} added</span>
                 <span>•</span>
                 <span>Apps: {applicationsCount} tracked</span>
+                {hasGitHubBonus && (
+                  <>
+                    <span>•</span>
+                    <span>GitHub: +5 bonus</span>
+                  </>
+                )}
               </div>
             </div>
           </div>

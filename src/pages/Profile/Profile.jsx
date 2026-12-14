@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 import InputField from '../../components/form/InputField';
 import SelectField from '../../components/form/SelectField';
+import GitHubInsightsCard from './GitHubInsightsCard';
 import { User, Briefcase, Link as LinkIcon, Award, Plus, Trash2, Save, CheckCircle2, Building, GraduationCap, MapPin, Phone, Camera, Globe, Code2 } from 'lucide-react';
 import './Profile.css';
 
@@ -15,6 +16,30 @@ export default function Profile() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const [saveSuccess, setSaveSuccess] = useState(false);
+  // Tracks the persisted githubUrl so we only fetch after profile is loaded or saved
+  const [savedGithubUrl, setSavedGithubUrl] = useState('');
+
+  // Add Skill Form state (plain React state)
+  const [newSkill, setNewSkill] = useState({
+    name: '',
+    level: '',
+  });
+  const [skillTouched, setSkillTouched] = useState({});
+
+  // Skill Form validation rules: name required, level required
+  const getSkillErrors = (values) => {
+    const errs = {};
+    if (!values.name.trim()) {
+      errs.name = 'Skill name is required.';
+    }
+    if (!values.level) {
+      errs.level = 'Skill level is required (Beginner, Intermediate, Advanced).';
+    }
+    return errs;
+  };
+
+  const skillErrors = getSkillErrors(newSkill);
+  const isSkillFormValid = Object.keys(skillErrors).length === 0 && newSkill.name.trim() !== '' && newSkill.level !== '';
 
   // Add Skill Form state (plain React state)
   const [newSkill, setNewSkill] = useState({
@@ -75,6 +100,7 @@ export default function Profile() {
           ...parsed,
           email: user?.email || parsed.email || '',
         }));
+        setSavedGithubUrl(parsed.githubUrl || '');
       } catch (err) {
         console.error('Failed to parse career_os_profile from localStorage', err);
       }
@@ -90,6 +116,7 @@ export default function Profile() {
         leetcodeUrl: user.leetcodeUrl || '',
         linkedinUrl: user.linkedinUrl || '',
       }));
+      setSavedGithubUrl(user.githubUrl || '');
     }
   }, [user]);
 
@@ -157,6 +184,8 @@ export default function Profile() {
   const handleSave = (e) => {
     e.preventDefault();
     localStorage.setItem('career_os_profile', JSON.stringify(profile));
+    // Update savedGithubUrl so GitHub Insights refreshes for the newly saved URL
+    setSavedGithubUrl(profile.githubUrl || '');
 
     // Show saved toast message
     setSaveSuccess(true);
@@ -511,96 +540,105 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* SECTION 4: DYNAMIC SKILLS EDITOR & ADD SKILL FORM */}
-          <div className="profile-card">
-            <div className="card-section-header">
-              <Award size={22} className="section-header-icon" />
-              <div>
-                <h2 className="card-section-title">Technical Skills & Proficiency</h2>
-                <p className="card-section-desc">Add skills to boost your placement readiness score</p>
-              </div>
-            </div>
+<<<<<<< HEAD
+=======
+          {/* SECTION 3B: GITHUB INSIGHTS CARD */}
+          <GitHubInsightsCard
+            savedGithubUrl={savedGithubUrl}
+            hasUnsavedChange={(profile.githubUrl || '').trim() !== (savedGithubUrl || '').trim()}
+          />
 
-            {/* Add Skill Form with Validation */}
-            <div className="add-skill-form-container">
-              <h3 className="add-skill-form-heading">Add a New Skill</h3>
-              <div className="add-skill-fields-grid">
-                <InputField
-                  label="Skill Name"
-                  id="skillName"
-                  name="name"
-                  placeholder="e.g. React.js, Python, PostgreSQL"
-                  value={newSkill.name}
-                  onChange={handleNewSkillChange}
-                  onBlur={handleNewSkillBlur}
-                  error={skillTouched.name ? skillErrors.name : ''}
-                  required
-                />
-                <SelectField
-                  label="Proficiency Level"
-                  id="skillLevel"
-                  name="level"
-                  value={newSkill.level}
-                  onChange={handleNewSkillChange}
-                  onBlur={handleNewSkillBlur}
-                  error={skillTouched.level ? skillErrors.level : ''}
-                  required
-                  placeholder="Select Level"
-                  options={[
-                    { value: 'Beginner', label: 'Beginner' },
-                    { value: 'Intermediate', label: 'Intermediate' },
-                    { value: 'Advanced', label: 'Advanced' },
-                  ]}
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAddSkillSubmit}
-                disabled={!isSkillFormValid}
-                className="btn btn-primary btn-add-skill-action"
-              >
-                <Plus size={16} />
-                <span>Add Skill</span>
-              </button>
-            </div>
-
-            {/* Existing Skills List */}
-            <div className="skills-list">
-              <h3 className="skills-list-heading">Your Added Skills ({profile.skills.length})</h3>
-              {profile.skills.length === 0 ? (
-                <p className="empty-skills-msg">No skills added yet. Use the form above to add your first skill.</p>
-              ) : (
-                profile.skills.map((skill) => (
-                  <div key={skill.id} className="skill-row">
-                    <span className="skill-name-badge">{skill.name}</span>
-                    <span className={`skill-level-pill level-${(skill.level || '').toLowerCase()}`}>
-                      {skill.level}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSkill(skill.id)}
-                      className="btn-remove-skill"
-                      title="Remove Skill"
-                      aria-label="Remove Skill"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Bottom Save Action */}
-          <div className="profile-bottom-actions">
-            <button type="submit" className="btn btn-primary btn-save-bottom">
-              <Save size={18} />
-              <span>Save Profile Changes</span>
-            </button>
-          </div>
-        </form>
+>>>>>>> b5fa1ea (Add GitHub insights and related UI updates)
+  {/* SECTION 4: DYNAMIC SKILLS EDITOR & ADD SKILL FORM */ }
+  <div className="profile-card">
+    <div className="card-section-header">
+      <Award size={22} className="section-header-icon" />
+      <div>
+        <h2 className="card-section-title">Technical Skills & Proficiency</h2>
+        <p className="card-section-desc">Add skills to boost your placement readiness score</p>
       </div>
     </div>
+
+    {/* Add Skill Form with Validation */}
+    <div className="add-skill-form-container">
+      <h3 className="add-skill-form-heading">Add a New Skill</h3>
+      <div className="add-skill-fields-grid">
+        <InputField
+          label="Skill Name"
+          id="skillName"
+          name="name"
+          placeholder="e.g. React.js, Python, PostgreSQL"
+          value={newSkill.name}
+          onChange={handleNewSkillChange}
+          onBlur={handleNewSkillBlur}
+          error={skillTouched.name ? skillErrors.name : ''}
+          required
+        />
+        <SelectField
+          label="Proficiency Level"
+          id="skillLevel"
+          name="level"
+          value={newSkill.level}
+          onChange={handleNewSkillChange}
+          onBlur={handleNewSkillBlur}
+          error={skillTouched.level ? skillErrors.level : ''}
+          required
+          placeholder="Select Level"
+          options={[
+            { value: 'Beginner', label: 'Beginner' },
+            { value: 'Intermediate', label: 'Intermediate' },
+            { value: 'Advanced', label: 'Advanced' },
+          ]}
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={handleAddSkillSubmit}
+        disabled={!isSkillFormValid}
+        className="btn btn-primary btn-add-skill-action"
+      >
+        <Plus size={16} />
+        <span>Add Skill</span>
+      </button>
+    </div>
+
+    {/* Existing Skills List */}
+    <div className="skills-list">
+      <h3 className="skills-list-heading">Your Added Skills ({profile.skills.length})</h3>
+      {profile.skills.length === 0 ? (
+        <p className="empty-skills-msg">No skills added yet. Use the form above to add your first skill.</p>
+      ) : (
+        profile.skills.map((skill) => (
+          <div key={skill.id} className="skill-row">
+            <span className="skill-name-badge">{skill.name}</span>
+            <span className={`skill-level-pill level-${(skill.level || '').toLowerCase()}`}>
+              {skill.level}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleRemoveSkill(skill.id)}
+              className="btn-remove-skill"
+              title="Remove Skill"
+              aria-label="Remove Skill"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+
+  {/* Bottom Save Action */ }
+  <div className="profile-bottom-actions">
+    <button type="submit" className="btn btn-primary btn-save-bottom">
+      <Save size={18} />
+      <span>Save Profile Changes</span>
+    </button>
+  </div>
+        </form >
+      </div >
+    </div >
   );
 }
