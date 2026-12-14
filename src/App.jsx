@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 
 // Shared Layout Components
@@ -17,6 +17,9 @@ import Jobs from './pages/Jobs/Jobs';
 import JobDetail from './pages/Jobs/JobDetail';
 import Tracker from './pages/Tracker/Tracker';
 import InterviewPrep from './pages/InterviewPrep/InterviewPrep';
+import CompanyQuestions from './pages/InterviewPrep/CompanyQuestions';
+import DsaSheet from './pages/InterviewPrep/DsaSheet';
+import ResourceLinks from './pages/InterviewPrep/ResourceLinks';
 import NotFound from './pages/NotFound/NotFound';
 
 function AppContent() {
@@ -37,14 +40,16 @@ function AppContent() {
                 <InterviewPrep />
               </ProtectedRoute>
             }
-          />
+          >
+            {/* Redirect /interview-prep to /interview-prep/questions */}
+            <Route index element={<Navigate to="questions" replace />} />
+            <Route path="questions" element={<CompanyQuestions />} />
+            <Route path="dsa" element={<DsaSheet />} />
+            <Route path="resources" element={<ResourceLinks />} />
+          </Route>
           <Route
             path="/prep"
-            element={
-              <ProtectedRoute>
-                <InterviewPrep />
-              </ProtectedRoute>
-            }
+            element={<Navigate to="/interview-prep/questions" replace />}
           />
           <Route
             path="/profile"

@@ -74,7 +74,7 @@ export default function Navbar() {
                 <Kanban size={16} />
                 <span>Tracker</span>
               </Link>
-              <Link to="/interview-prep" className={`nav-link nav-icon-link ${location.pathname === '/interview-prep' ? 'active' : ''}`}>
+              <Link to="/interview-prep" className={`nav-link nav-icon-link ${location.pathname.startsWith('/interview-prep') ? 'active' : ''}`}>
                 <BookOpen size={16} />
                 <span>Prep Portal</span>
               </Link>
@@ -91,7 +91,7 @@ export default function Navbar() {
               <button onClick={() => handleNavClick('#how-it-works')} className="nav-link nav-btn-link">
                 How It Works
               </button>
-              <Link to="/interview-prep" className={`nav-link nav-icon-link ${location.pathname === '/interview-prep' ? 'active' : ''}`}>
+              <Link to="/interview-prep" className={`nav-link nav-icon-link ${location.pathname.startsWith('/interview-prep') ? 'active' : ''}`}>
                 <BookOpen size={16} />
                 <span>Prep Portal</span>
               </Link>
