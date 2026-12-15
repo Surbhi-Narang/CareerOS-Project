@@ -3,6 +3,30 @@ import { HelpCircle, Search, Building, RotateCcw } from 'lucide-react';
 import questionsData from '../../data/questions.json';
 
 /**
+ * Memoized QuestionCard list item to avoid re-rendering unchanged cards.
+ */
+const QuestionCard = React.memo(function QuestionCard({ item }) {
+  return (
+    <div className="question-card">
+      <div className="question-card-header">
+        <span className="question-company-badge">
+          <Building size={14} /> {item.company}
+        </span>
+        <span className={`diff-badge diff-${item.difficulty.toLowerCase()}`}>
+          {item.difficulty}
+        </span>
+      </div>
+
+      <h3 className="question-text">{item.question}</h3>
+
+      <div className="question-card-footer">
+        <span className="topic-pill-tag">{item.topic}</span>
+      </div>
+    </div>
+  );
+});
+
+/**
  * CompanyQuestions Tab Component (/interview-prep/questions)
  * Displays searchable, company-filterable technical interview questions.
  */
@@ -86,22 +110,7 @@ export default function CompanyQuestions() {
       ) : (
         <div className="questions-grid">
           {filteredQuestions.map((item) => (
-            <div key={item.id} className="question-card">
-              <div className="question-card-header">
-                <span className="question-company-badge">
-                  <Building size={14} /> {item.company}
-                </span>
-                <span className={`diff-badge diff-${item.difficulty.toLowerCase()}`}>
-                  {item.difficulty}
-                </span>
-              </div>
-
-              <h3 className="question-text">{item.question}</h3>
-
-              <div className="question-card-footer">
-                <span className="topic-pill-tag">{item.topic}</span>
-              </div>
-            </div>
+            <QuestionCard key={item.id} item={item} />
           ))}
         </div>
       )}

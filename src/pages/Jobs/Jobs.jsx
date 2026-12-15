@@ -3,13 +3,82 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { Search, MapPin, Briefcase, DollarSign, Filter, ExternalLink, CheckCircle2, RotateCcw, Building, Sparkles, X, Clock, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Check, AlertTriangle, RefreshCw } from 'lucide-react';
 import { addApplication } from '../../store/applicationsSlice';
-import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { useJobs } from '../../hooks/useJobs';
 import { useDebounce } from '../../hooks/useDebounce';
 import './Jobs.css';
 
 // Number of job cards shown per page
 const JOBS_PER_PAGE = 6;
+
+/**
+ * Memoized JobCard list item so typing or opening the modal does not re-render unchanged cards.
+ */
+const JobCard = React.memo(function JobCard({ job, onOpenDetail, onApplyClick }) {
+  return (
+    <div
+      className="job-card job-card-clickable"
+      onClick={() => onOpenDetail(job.id)}
+      title="Click to view full job details"
+    >
+      <div className="job-card-top">
+        <div className="company-logo-box">
+          <Building size={22} />
+        </div>
+        <div className="job-card-header">
+          <span className="job-company-name">{job.company}</span>
+          <h2 className="job-card-title">{job.title}</h2>
+        </div>
+      </div>
+
+      <div className="job-badges-row">
+        <span className={`job-type-badge ${job.type === 'Internship' ? 'badge-intern' : 'badge-placement'}`}>
+          {job.type}
+        </span>
+        <span className="job-mode-badge">{job.mode}</span>
+        <span className="job-posted-time">
+          <Clock size={12} /> {job.postedDate}
+        </span>
+      </div>
+
+      <p className="job-card-desc">{job.description}</p>
+
+      <div className="job-details-row">
+        <div className="job-detail-item">
+          <MapPin size={14} className="detail-icon" />
+          <span>{job.location}</span>
+        </div>
+        <div className="job-detail-item">
+          <DollarSign size={14} className="detail-icon" />
+          <span className="font-semibold">{job.salary}</span>
+        </div>
+      </div>
+
+      {/* Skill Tags */}
+      <div className="job-skills-tags">
+        {job.skills.map((skill, idx) => (
+          <span key={idx} className="skill-tag-pill">
+            {skill}
+          </span>
+        ))}
+      </div>
+
+      {/* Apply Button */}
+      <div className="job-card-footer">
+        <button
+          onClick={(e) => {
+            e.stopPropagation(); // Prevents triggering card navigation
+            onApplyClick(job);
+          }}
+          className="btn btn-primary btn-job-apply"
+        >
+          <span>Apply Now</span>
+          <ExternalLink size={16} />
+        </button>
+      </div>
+    </div>
+  );
+});
 
 /**
  * Custom Dropdown Component
@@ -83,7 +152,7 @@ function CustomDropdown({ icon: Icon, label, options, value, onChange }) {
 export default function Jobs() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { showToast } = useToast();
+  const { addToast } = useNotifications();
   const searchInputRef = useRef(null);
 
   // Shared fetched jobs state from /data/jobs.json (cached across Jobs & JobDetail)
@@ -230,6 +299,11 @@ export default function Jobs() {
     handlePageChange(Math.min(totalPages, safePage + 1));
   }, [handlePageChange, safePage, totalPages]);
 
+  // Stable navigation callback passed to memoized JobCard items
+  const handleOpenDetail = useCallback((jobId) => {
+    navigate(`/jobs/${jobId}`);
+  }, [navigate]);
+
   // Handle Apply button click
   const handleApplyClick = useCallback((job) => {
     // 1. Open external job link in new window
@@ -286,14 +360,14 @@ export default function Jobs() {
       localStorage.setItem('career_os_applications', JSON.stringify(updated));
       dispatch(addApplication(newApp));
 
-      showToast(`Marked "${activeApplyJob.title}" at ${activeApplyJob.company} as Applied!`, 'success');
+      addToast(`Marked "${activeApplyJob.title}" at ${activeApplyJob.company} as Applied!`, 'success');
     } else {
-      showToast(`Already tracking application for "${activeApplyJob.title}".`, 'error');
+      addToast(`Already tracking application for "${activeApplyJob.title}".`, 'error');
     }
 
     setShowApplyModal(false);
     setActiveApplyJob(null);
-  }, [activeApplyJob, dispatch, showToast]);
+  }, [activeApplyJob, dispatch, addToast]);
 
   const handleJustBrowsing = useCallback(() => {
     setShowApplyModal(false);
@@ -449,68 +523,12 @@ export default function Jobs() {
 
             <div className="jobs-grid">
               {paginatedJobs.map((job) => (
-                <div
+                <JobCard
                   key={job.id}
-                  className="job-card job-card-clickable"
-                  onClick={() => navigate(`/jobs/${job.id}`)}
-                  title="Click to view full job details"
-                >
-                  <div className="job-card-top">
-                    <div className="company-logo-box">
-                      <Building size={22} />
-                    </div>
-                    <div className="job-card-header">
-                      <span className="job-company-name">{job.company}</span>
-                      <h2 className="job-card-title">{job.title}</h2>
-                    </div>
-                  </div>
-
-                  <div className="job-badges-row">
-                    <span className={`job-type-badge ${job.type === 'Internship' ? 'badge-intern' : 'badge-placement'}`}>
-                      {job.type}
-                    </span>
-                    <span className="job-mode-badge">{job.mode}</span>
-                    <span className="job-posted-time">
-                      <Clock size={12} /> {job.postedDate}
-                    </span>
-                  </div>
-
-                  <p className="job-card-desc">{job.description}</p>
-
-                  <div className="job-details-row">
-                    <div className="job-detail-item">
-                      <MapPin size={14} className="detail-icon" />
-                      <span>{job.location}</span>
-                    </div>
-                    <div className="job-detail-item">
-                      <DollarSign size={14} className="detail-icon" />
-                      <span className="font-semibold">{job.salary}</span>
-                    </div>
-                  </div>
-
-                  {/* Skill Tags */}
-                  <div className="job-skills-tags">
-                    {job.skills.map((skill, idx) => (
-                      <span key={idx} className="skill-tag-pill">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Apply Button */}
-                  <div className="job-card-footer">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation(); // Prevents triggering card navigation
-                        handleApplyClick(job);
-                      }}
-                      className="btn btn-primary btn-job-apply"
-                    >
-                      <span>Apply Now</span>
-                      <ExternalLink size={16} />
-                    </button>
-                  </div>
-                </div>
+                  job={job}
+                  onOpenDetail={handleOpenDetail}
+                  onApplyClick={handleApplyClick}
+                />
               ))}
             </div>
 

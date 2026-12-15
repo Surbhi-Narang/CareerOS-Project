@@ -4,6 +4,54 @@ import { Code2, Search, ExternalLink, CheckSquare, Square, CheckCircle2 } from '
 import dsaSheetData from '../../data/dsaSheet.json';
 
 /**
+ * Memoized DsaProblemRow so toggling one checkbox only re-renders that row.
+ */
+const DsaProblemRow = React.memo(function DsaProblemRow({ prob, isSolved, onToggleSolved }) {
+  return (
+    <tr className={isSolved ? 'row-solved' : ''}>
+      <td className="text-center">
+        <button
+          type="button"
+          onClick={() => onToggleSolved(prob.id)}
+          className="checkbox-btn"
+          title={isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}
+        >
+          {isSolved ? (
+            <CheckSquare size={20} className="checkbox-icon checked" />
+          ) : (
+            <Square size={20} className="checkbox-icon unchecked" />
+          )}
+        </button>
+      </td>
+      <td className="font-semibold text-primary-dark">
+        <span className={isSolved ? 'title-strikethrough' : ''}>
+          {prob.title}
+        </span>
+      </td>
+      <td>
+        <span className="topic-pill-tag">{prob.topic}</span>
+      </td>
+      <td>
+        <span className={`diff-badge diff-${prob.difficulty.toLowerCase()}`}>
+          {prob.difficulty}
+        </span>
+      </td>
+      <td style={{ textAlign: 'right' }}>
+        <a
+          href={prob.leetcodeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-outline btn-solve-sm"
+        >
+          <span>Solve</span>
+          <ExternalLink size={14} />
+        </a>
+      </td>
+    </tr>
+  );
+});
+
+/**
  * DsaSheet Tab Component (/interview-prep/dsa)
  * Displays DSA progress tracker and filterable problem table with localStorage-backed solved state.
  */
@@ -129,51 +177,14 @@ export default function DsaSheet() {
               </tr>
             </thead>
             <tbody>
-              {filteredDsaProblems.map((prob) => {
-                const isSolved = solvedDsaIds.includes(prob.id);
-                return (
-                  <tr key={prob.id} className={isSolved ? 'row-solved' : ''}>
-                    <td className="text-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleDsaSolved(prob.id)}
-                        className="checkbox-btn"
-                        title={isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}
-                      >
-                        {isSolved ? (
-                          <CheckSquare size={20} className="checkbox-icon checked" />
-                        ) : (
-                          <Square size={20} className="checkbox-icon unchecked" />
-                        )}
-                      </button>
-                    </td>
-                    <td className="font-semibold text-primary-dark">
-                      <span className={isSolved ? 'title-strikethrough' : ''}>
-                        {prob.title}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="topic-pill-tag">{prob.topic}</span>
-                    </td>
-                    <td>
-                      <span className={`diff-badge diff-${prob.difficulty.toLowerCase()}`}>
-                        {prob.difficulty}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <a
-                        href={prob.leetcodeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-outline btn-solve-sm"
-                      >
-                        <span>Solve</span>
-                        <ExternalLink size={14} />
-                      </a>
-                    </td>
-                  </tr>
-                );
-              })}
+              {filteredDsaProblems.map((prob) => (
+                <DsaProblemRow
+                  key={prob.id}
+                  prob={prob}
+                  isSolved={solvedDsaIds.includes(prob.id)}
+                  onToggleSolved={toggleDsaSolved}
+                />
+              ))}
             </tbody>
           </table>
         </div>

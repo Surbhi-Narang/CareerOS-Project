@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../context/ToastContext';
 import InputField from '../../components/form/InputField';
 import './Auth.css';
 
@@ -13,7 +12,6 @@ import './Auth.css';
  */
 export default function SignIn() {
   const { login } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
 
   // Plain React state for form inputs
@@ -74,11 +72,8 @@ export default function SignIn() {
     // Block submission if invalid
     if (!isValid) return;
 
-    // Login user with mock AuthContext
+    // Login user with mock AuthContext (triggers unified auth notification)
     login(formData.email.trim(), formData.password);
-
-    // Show success toast notification
-    showToast('Login successful! Welcome back.', 'success');
 
     // Clear form state
     setFormData({

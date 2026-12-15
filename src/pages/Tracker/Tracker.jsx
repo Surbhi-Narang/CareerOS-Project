@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { Kanban, Building, MapPin, DollarSign, Calendar, Trash2, StickyNote, Plus, ChevronRight, CheckCircle2, AlertTriangle, PartyPopper, ExternalLink } from 'lucide-react';
 import ApplicationStepper from './ApplicationStepper';
 import Modal from '../../components/Modal/Modal';
 import InputField from '../../components/form/InputField';
-import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import {
   DEFAULT_STAGES,
   selectApplications,
@@ -17,13 +17,114 @@ import {
 import './Tracker.css';
 
 /**
+ * Memoized ApplicationCard list item so editing the modal or another card avoids unnecessary re-renders.
+ */
+const ApplicationCard = React.memo(function ApplicationCard({ app, onStageUpdate, onNoteChange, onDelete }) {
+  const stages = app.stages || DEFAULT_STAGES;
+  const activeIndex = app.currentStageIndex ?? 0;
+  const activeNote = app.notes?.[activeIndex] || '';
+
+  return (
+    <div className="tracker-app-card">
+      {/* Card Top Header */}
+      <div className="app-card-header">
+        <div className="app-company-info">
+          <div className="app-logo-box">
+            <Building size={22} />
+          </div>
+          <div>
+            <h2 className="app-job-title">{app.jobTitle}</h2>
+            <p className="app-company-name">{app.company}</p>
+          </div>
+        </div>
+
+        {/* Status Dropdown Controls */}
+        <div className="app-actions-row">
+          <div className="stage-select-wrapper">
+            <label className="select-label">Update Stage:</label>
+            <select
+              className="stage-select-dropdown"
+              value={
+                app.isRejected
+                  ? 'REJECTED'
+                  : app.isOfferReceived
+                  ? 'OFFER'
+                  : activeIndex
+              }
+              onChange={(e) => onStageUpdate(app.id, e.target.value)}
+            >
+              {stages.map((stg, idx) => (
+                <option key={idx} value={idx}>
+                  Stage {idx + 1}: {stg}
+                </option>
+              ))}
+              <option value="OFFER">🎉 Offer Received</option>
+              <option value="REJECTED">❌ Mark as Rejected / Ended</option>
+            </select>
+          </div>
+
+          <button
+            onClick={() => onDelete(app.id)}
+            className="btn-delete-app"
+            title="Remove Application"
+            aria-label="Remove Application"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      </div>
+
+      {/* Metadata Row */}
+      <div className="app-meta-row">
+        <span className="meta-item">
+          <MapPin size={14} className="meta-icon" /> {app.location || 'India'}
+        </span>
+        <span className="meta-item">
+          <DollarSign size={14} className="meta-icon" /> {app.salary || 'Standard'}
+        </span>
+        <span className="meta-item">
+          <Calendar size={14} className="meta-icon" /> Applied on {app.appliedDate || 'Recently'}
+        </span>
+      </div>
+
+      {/* 7-Stage Stepper Component */}
+      <div className="stepper-wrapper">
+        <ApplicationStepper
+          stages={stages}
+          currentStageIndex={activeIndex}
+          isRejected={app.isRejected}
+          isOfferReceived={app.isOfferReceived}
+        />
+      </div>
+
+      {/* Private Stage Note Input */}
+      <div className="stage-note-box">
+        <div className="note-box-header">
+          <StickyNote size={16} className="note-icon" />
+          <span className="note-title">
+            Private Note for {app.isRejected ? 'Process Ended' : stages[activeIndex]}:
+          </span>
+        </div>
+        <input
+          type="text"
+          className="note-input"
+          placeholder="Add private interview notes, test date, or HR instructions..."
+          value={activeNote}
+          onChange={(e) => onNoteChange(app.id, activeIndex, e.target.value)}
+        />
+      </div>
+    </div>
+  );
+});
+
+/**
  * Tracker Page Component (Teammate 3)
  * Application Pipeline Stepper tracker displaying 7-stage vertical stepper, stage controls,
  * private notes per stage, and Add Application modal form with full validation.
  */
 export default function Tracker() {
   const dispatch = useDispatch();
-  const { showToast } = useToast();
+  const { addToast } = useNotifications();
   const applications = useSelector(selectApplications);
 
   // Modal and Form state for Add Application
@@ -120,7 +221,7 @@ export default function Tracker() {
     };
 
     dispatch(addApplication(newApp));
-    showToast(`Application for ${newApp.company} added successfully!`, 'success');
+    addToast(`Application for ${newApp.company} added successfully!`, 'success');
 
     // Clear form state
     setAppFormData({
@@ -133,26 +234,26 @@ export default function Tracker() {
     setIsAddModalOpen(false);
   };
 
-  // Update Application Stage
-  const handleStageUpdate = (appId, selectedValue) => {
+  // Update Application Stage (memoized for ApplicationCard)
+  const handleStageUpdate = useCallback((appId, selectedValue) => {
     dispatch(updateStage({ id: appId, selectedValue }));
     let stageName = 'In Progress';
     if (selectedValue === 'OFFER') stageName = 'Offer Received 🎉';
     else if (selectedValue === 'REJECTED') stageName = 'Process Ended';
     else stageName = DEFAULT_STAGES[parseInt(selectedValue, 10)] || 'Updated';
-    showToast(`Application stage updated to: ${stageName}`, 'success');
-  };
+    addToast(`Application stage updated to: ${stageName}`, 'success');
+  }, [dispatch, addToast]);
 
-  // Update Note per Stage
-  const handleNoteChange = (appId, stageIdx, noteText) => {
+  // Update Note per Stage (memoized for ApplicationCard)
+  const handleNoteChange = useCallback((appId, stageIdx, noteText) => {
     dispatch(updateNote({ id: appId, stageIdx, noteText }));
-  };
+  }, [dispatch]);
 
-  // Delete Application
-  const handleDeleteApp = (appId) => {
+  // Delete Application (memoized for ApplicationCard)
+  const handleDeleteApp = useCallback((appId) => {
     dispatch(deleteApplication(appId));
-    showToast('Application deleted successfully.', 'error');
-  };
+    addToast('Application deleted successfully.', 'error');
+  }, [dispatch, addToast]);
 
   return (
     <div className="tracker-page">
@@ -273,103 +374,15 @@ export default function Tracker() {
           </div>
         ) : (
           <div className="tracker-apps-list">
-            {applications.map((app) => {
-              const stages = app.stages || DEFAULT_STAGES;
-              const activeIndex = app.currentStageIndex ?? 0;
-              const activeNote = app.notes?.[activeIndex] || '';
-
-              return (
-                <div key={app.id} className="tracker-app-card">
-                  {/* Card Top Header */}
-                  <div className="app-card-header">
-                    <div className="app-company-info">
-                      <div className="app-logo-box">
-                        <Building size={22} />
-                      </div>
-                      <div>
-                        <h2 className="app-job-title">{app.jobTitle}</h2>
-                        <p className="app-company-name">{app.company}</p>
-                      </div>
-                    </div>
-
-                    {/* Status Dropdown Controls */}
-                    <div className="app-actions-row">
-                      <div className="stage-select-wrapper">
-                        <label className="select-label">Update Stage:</label>
-                        <select
-                          className="stage-select-dropdown"
-                          value={
-                            app.isRejected
-                              ? 'REJECTED'
-                              : app.isOfferReceived
-                              ? 'OFFER'
-                              : activeIndex
-                          }
-                          onChange={(e) => handleStageUpdate(app.id, e.target.value)}
-                        >
-                          {stages.map((stg, idx) => (
-                            <option key={idx} value={idx}>
-                              Stage {idx + 1}: {stg}
-                            </option>
-                          ))}
-                          <option value="OFFER">🎉 Offer Received</option>
-                          <option value="REJECTED">❌ Mark as Rejected / Ended</option>
-                        </select>
-                      </div>
-
-                      <button
-                        onClick={() => handleDeleteApp(app.id)}
-                        className="btn-delete-app"
-                        title="Remove Application"
-                        aria-label="Remove Application"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Metadata Row */}
-                  <div className="app-meta-row">
-                    <span className="meta-item">
-                      <MapPin size={14} className="meta-icon" /> {app.location || 'India'}
-                    </span>
-                    <span className="meta-item">
-                      <DollarSign size={14} className="meta-icon" /> {app.salary || 'Standard'}
-                    </span>
-                    <span className="meta-item">
-                      <Calendar size={14} className="meta-icon" /> Applied on {app.appliedDate || 'Recently'}
-                    </span>
-                  </div>
-
-                  {/* 7-Stage Stepper Component */}
-                  <div className="stepper-wrapper">
-                    <ApplicationStepper
-                      stages={stages}
-                      currentStageIndex={activeIndex}
-                      isRejected={app.isRejected}
-                      isOfferReceived={app.isOfferReceived}
-                    />
-                  </div>
-
-                  {/* Private Stage Note Input */}
-                  <div className="stage-note-box">
-                    <div className="note-box-header">
-                      <StickyNote size={16} className="note-icon" />
-                      <span className="note-title">
-                        Private Note for {app.isRejected ? 'Process Ended' : stages[activeIndex]}:
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      className="note-input"
-                      placeholder="Add private interview notes, test date, or HR instructions..."
-                      value={activeNote}
-                      onChange={(e) => handleNoteChange(app.id, activeIndex, e.target.value)}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+            {applications.map((app) => (
+              <ApplicationCard
+                key={app.id}
+                app={app}
+                onStageUpdate={handleStageUpdate}
+                onNoteChange={handleNoteChange}
+                onDelete={handleDeleteApp}
+              />
+            ))}
           </div>
         )}
       </div>

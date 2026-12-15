@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNotifications } from '../../context/NotificationContext';
 import {
   FolderGit2,
   Users,
@@ -157,6 +158,7 @@ function formatUpdatedDate(isoString) {
  * caches results per username in sessionStorage, and handles all UI states.
  */
 export default function GitHubInsightsCard({ savedGithubUrl, hasUnsavedChange = false }) {
+  const { addToast } = useNotifications();
   const username = extractGitHubUsername(savedGithubUrl);
 
   const [insights, setInsights] = useState(() => getCachedGitHubInsights(username));
@@ -231,6 +233,8 @@ export default function GitHubInsightsCard({ savedGithubUrl, hasUnsavedChange = 
 
         if (!controller.signal.aborted) {
           setInsights(summary);
+          // Notify user once fresh GitHub data finishes loading
+          addToast(`GitHub insights loaded for @${summary.username}.`, 'info');
         }
       } catch (err) {
         // Skip state updates when request was intentionally aborted
@@ -258,7 +262,7 @@ export default function GitHubInsightsCard({ savedGithubUrl, hasUnsavedChange = 
     return () => {
       controller.abort();
     };
-  }, [username, retryTick]);
+  }, [username, retryTick, addToast]);
 
   // Clear any stale cache for this user and re-run useEffect fetch
   const handleRetry = () => {

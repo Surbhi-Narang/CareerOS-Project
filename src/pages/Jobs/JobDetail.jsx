@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { ArrowLeft, MapPin, DollarSign, Clock, Building, Sparkles, ExternalLink, CheckCircle2, X, Briefcase, AlertTriangle, RefreshCw } from 'lucide-react';
 import { addApplication } from '../../store/applicationsSlice';
-import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { useJobs } from '../../hooks/useJobs';
 import './JobDetail.css';
 
@@ -16,7 +16,7 @@ export default function JobDetail() {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { showToast } = useToast();
+  const { addToast } = useNotifications();
 
   const [showApplyModal, setShowApplyModal] = useState(false);
 
@@ -74,9 +74,9 @@ export default function JobDetail() {
       const updated = [newApp, ...apps];
       localStorage.setItem('career_os_applications', JSON.stringify(updated));
       dispatch(addApplication(newApp));
-      showToast(`Marked "${job.title}" at ${job.company} as Applied!`, 'success');
+      addToast(`Marked "${job.title}" at ${job.company} as Applied!`, 'success');
     } else {
-      showToast(`Already tracking application for "${job.title}".`, 'error');
+      addToast(`Already tracking application for "${job.title}".`, 'error');
     }
 
     setShowApplyModal(false);

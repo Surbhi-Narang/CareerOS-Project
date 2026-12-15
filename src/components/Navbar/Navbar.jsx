@@ -1,10 +1,114 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Menu, X, LogOut, LayoutDashboard, Briefcase, Kanban, BookOpen, ChevronRight, Sun, Moon } from 'lucide-react';
+import { Menu, X, LogOut, LayoutDashboard, Briefcase, Kanban, BookOpen, ChevronRight, Sun, Moon, Bell, CheckCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../context/ThemeContext';
-import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import './Navbar.css';
+
+// Format ISO timestamp into a short readable label for notification history
+function formatNotifTime(isoString) {
+  if (!isoString) return '';
+  try {
+    const diffSec = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+    if (diffSec < 60) return 'Just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return new Date(isoString).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * NotificationBell Dropdown (shown for logged-in users)
+ */
+function NotificationBell() {
+  const { notifications, unreadCount, markAllAsRead, markAsRead } = useNotifications();
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  // Close dropdown when clicking outside or pressing Escape
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
+
+  const recentNotifications = notifications.slice(0, 8);
+
+  return (
+    <div className="notif-menu-wrapper" ref={containerRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="notif-bell-btn"
+        aria-label="Notifications"
+        aria-expanded={isOpen}
+        title="Notifications"
+      >
+        <Bell size={18} />
+        {unreadCount > 0 && (
+          <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="notif-dropdown" role="menu">
+          <div className="notif-dropdown-header">
+            <span className="notif-dropdown-title">Notifications</span>
+            <button
+              type="button"
+              onClick={markAllAsRead}
+              disabled={unreadCount === 0}
+              className="notif-mark-all-btn"
+            >
+              <CheckCheck size={14} />
+              <span>Mark all as read</span>
+            </button>
+          </div>
+
+          <div className="notif-dropdown-list">
+            {recentNotifications.length === 0 ? (
+              <p className="notif-empty-msg">No notifications yet.</p>
+            ) : (
+              recentNotifications.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => markAsRead(item.id)}
+                  className={`notif-item ${!item.read ? 'is-unread' : ''}`}
+                >
+                  <span className={`notif-type-dot dot-${item.type || 'info'}`} />
+                  <div className="notif-item-body">
+                    <p className="notif-item-msg">{item.message}</p>
+                    <span className="notif-item-time">{formatNotifTime(item.createdAt)}</span>
+                  </div>
+                  {!item.read && <span className="notif-unread-dot" aria-label="Unread" />}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Navbar Component (Shared)
@@ -13,7 +117,6 @@ import './Navbar.css';
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const { isDarkMode, toggleTheme } = useTheme();
-  const { showToast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,7 +135,6 @@ export default function Navbar() {
 
   const handleLogout = () => {
     logout();
-    showToast('Signed out successfully. See you soon!', 'success');
     setMobileMenuOpen(false);
     navigate('/');
   };
@@ -113,6 +215,7 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <div className="auth-user-dropdown">
+              <NotificationBell />
               <Link to="/profile" className="user-badge-link" title="Click to view & edit profile">
                 <div className="user-badge">
                   <img src={user?.avatarUrl} alt={user?.name} className="user-avatar" />
@@ -136,8 +239,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Header Actions (Theme Toggle + Hamburger) */}
+        {/* Mobile Header Actions (Bell + Theme Toggle + Hamburger) */}
         <div className="navbar-mobile-actions">
+          {isAuthenticated && <NotificationBell />}
           <button
             onClick={toggleTheme}
             className="theme-toggle-btn"

@@ -1,5 +1,6 @@
-import React, { createContext, useState } from 'react';
+import React, { createContext, useState, useContext } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { NotificationContext } from './NotificationContext';
 
 export const AuthContext = createContext(null);
 
@@ -10,9 +11,14 @@ export const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useLocalStorage('career_os_user', null);
   const [authNotification, setAuthNotification] = useState(null);
+  const notificationCtx = useContext(NotificationContext);
 
   const triggerNotification = (msg, type = 'success') => {
     setAuthNotification({ message: msg, type });
+    // Forward auth notifications into global NotificationContext toast & history
+    if (notificationCtx?.addToast) {
+      notificationCtx.addToast(msg, type);
+    }
     setTimeout(() => setAuthNotification(null), 4000);
   };
 

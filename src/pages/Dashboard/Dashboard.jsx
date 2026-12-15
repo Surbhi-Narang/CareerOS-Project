@@ -4,6 +4,11 @@ import { useSelector } from 'react-redux';
 import { useAuth } from '../../hooks/useAuth';
 import { selectApplications } from '../../store/applicationsSlice';
 import { extractGitHubUsername, getCachedGitHubInsights } from '../Profile/GitHubInsightsCard';
+import {
+  calculateProfileCompleteness,
+  calculateReadinessScore,
+  getReadinessLabel,
+} from '../../utils/readiness';
 import { TrendingUp, Kanban, Target, Award, ArrowRight, UserCheck, Sparkles, BookOpen, AlertCircle, CheckCircle2 } from 'lucide-react';
 import './Dashboard.css';
 
@@ -33,84 +38,23 @@ export default function Dashboard() {
   // Compute profile name fallback
   const studentName = profileData?.fullName || user?.name || 'Student';
 
-  // Calculate Profile Completeness % (0 - 100%)
-  const calculateCompleteness = () => {
-    if (!profileData) return 35; // Default initial score before saving profile
-
-    let filledFields = 0;
-    const totalFields = 8; // fullName, phone, avatarUrl, college, branch, currentYear, location, careerGoal
-
-    if (profileData.fullName) filledFields++;
-    if (profileData.phone) filledFields++;
-    if (profileData.avatarUrl) filledFields++;
-    if (profileData.college) filledFields++;
-    if (profileData.branch) filledFields++;
-    if (profileData.currentYear) filledFields++;
-    if (profileData.location) filledFields++;
-    if (profileData.careerGoal) filledFields++;
-
-    return Math.round((filledFields / totalFields) * 100);
-  };
-
-  const completenessPercentage = calculateCompleteness();
+  const completenessPercentage = calculateProfileCompleteness(profileData);
   const skillsCount = profileData?.skills?.length || (user?.skills?.length || 3);
 
   // Check if live GitHub insights have been loaded for the saved GitHub username
   const githubUsername = extractGitHubUsername(profileData?.githubUrl || user?.githubUrl || '');
   const hasGitHubBonus = Boolean(githubUsername && getCachedGitHubInsights(githubUsername));
 
-  // Calculate Weighted Readiness Score (0 - 100)
-  // Formula:
-  // - Profile Completeness: up to 30 pts
-  // - Skills Added: 6 pts per skill up to 30 pts
-  // - External Links: 10 pts per link (GitHub, LeetCode, LinkedIn) up to 30 pts
-  // - Applications Tracked: 10 pts if apps > 0
-  // - GitHub Insights Loaded Bonus: +5 pts when GitHub data is fetched
-  const calculateReadinessScore = () => {
-    let score = 0;
-
-    // 1. Profile Completeness (max 30)
-    score += Math.round((completenessPercentage / 100) * 30);
-
-    // 2. Skills (max 30)
-    const skillsPts = Math.min(skillsCount * 6, 30);
-    score += skillsPts;
-
-    // 3. External Links (max 30)
-    let linksPts = 0;
-    if (profileData?.githubUrl || user?.githubUrl) linksPts += 10;
-    if (profileData?.leetcodeUrl || user?.leetcodeUrl) linksPts += 10;
-    if (profileData?.linkedinUrl || user?.linkedinUrl) linksPts += 10;
-    score += linksPts;
-
-    // 4. Applications Tracked (max 10)
-    if (applicationsCount > 0) score += 10;
-
-    // 5. Small bonus when GitHub data is loaded
-    if (hasGitHubBonus) score += 5;
-
-    return Math.min(score, 100);
-  };
-
-  const readinessScore = calculateReadinessScore();
-
-  // Readiness Score Badge Label Logic
-  const getReadinessLabel = (score, completeness) => {
-    if (completeness >= 100) {
-      if (score >= 70) {
-        return { text: 'On Track', color: 'success' };
-      }
-      return { text: 'Add More Skills', color: 'warning' };
-    }
-
-    if (score >= 70) {
-      return { text: 'Great Progress', color: 'success' };
-    }
-    if (score >= 50) {
-      return { text: 'Moderate Readiness', color: 'warning' };
-    }
-    return { text: 'Needs Profile Setup', color: 'error' };
-  };
+  // Calculate Weighted Readiness Score (0 - 100) using shared pure utility
+  const readinessScore = calculateReadinessScore({
+    completenessPercentage,
+    skillsCount,
+    hasGithub: Boolean(profileData?.githubUrl || user?.githubUrl),
+    hasLeetcode: Boolean(profileData?.leetcodeUrl || user?.leetcodeUrl),
+    hasLinkedin: Boolean(profileData?.linkedinUrl || user?.linkedinUrl),
+    applicationsCount,
+    hasGitHubBonus,
+  });
 
   const readinessTag = getReadinessLabel(readinessScore, completenessPercentage);
 

@@ -1,11 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../context/ToastContext';
+import { useNotifications } from '../../context/NotificationContext';
 import InputField from '../../components/form/InputField';
 import SelectField from '../../components/form/SelectField';
 import GitHubInsightsCard from './GitHubInsightsCard';
 import { User, Briefcase, Link as LinkIcon, Award, Plus, Trash2, Save, CheckCircle2, Building, GraduationCap, MapPin, Phone, Camera, Globe, Code2 } from 'lucide-react';
 import './Profile.css';
+
+/**
+ * Memoized SkillRow list item so editing profile inputs does not re-render existing skill rows.
+ */
+const SkillRow = React.memo(function SkillRow({ skill, onRemove }) {
+  return (
+    <div className="skill-row">
+      <span className="skill-name-badge">{skill.name}</span>
+      <span className={`skill-level-pill level-${(skill.level || '').toLowerCase()}`}>
+        {skill.level}
+      </span>
+      <button
+        type="button"
+        onClick={() => onRemove(skill.id, skill.name)}
+        className="btn-remove-skill"
+        title="Remove Skill"
+        aria-label="Remove Skill"
+      >
+        <Trash2 size={16} />
+      </button>
+    </div>
+  );
+});
 
 /**
  * Profile Page Component (Teammate 2)
@@ -14,7 +37,7 @@ import './Profile.css';
  */
 export default function Profile() {
   const { user } = useAuth();
-  const { showToast } = useToast();
+  const { addToast } = useNotifications();
   const [saveSuccess, setSaveSuccess] = useState(false);
   // Tracks the persisted githubUrl so we only fetch after profile is loaded or saved
   const [savedGithubUrl, setSavedGithubUrl] = useState('');
@@ -145,18 +168,19 @@ export default function Profile() {
     setSkillTouched({});
 
     // Toast feedback
-    showToast(`Added "${skillToAdd.name}" (${skillToAdd.level}) to skills!`, 'success');
+    addToast(`Added "${skillToAdd.name}" (${skillToAdd.level}) to skills!`, 'success');
   };
 
-  // Remove existing skill handler
-  const handleRemoveSkill = (id) => {
-    const skillToRemove = profile.skills.find((s) => s.id === id);
-    const updatedSkills = profile.skills.filter((s) => s.id !== id);
-    const updatedProfile = { ...profile, skills: updatedSkills };
-    setProfile(updatedProfile);
-    localStorage.setItem('career_os_profile', JSON.stringify(updatedProfile));
-    showToast(`Removed skill: ${skillToRemove?.name || ''}`, 'error');
-  };
+  // Remove existing skill handler (memoized with useCallback for SkillRow)
+  const handleRemoveSkill = useCallback((id, name = '') => {
+    setProfile((prev) => {
+      const updatedSkills = prev.skills.filter((s) => s.id !== id);
+      const updatedProfile = { ...prev, skills: updatedSkills };
+      localStorage.setItem('career_os_profile', JSON.stringify(updatedProfile));
+      return updatedProfile;
+    });
+    addToast(`Removed skill: ${name}`, 'error');
+  }, [addToast]);
 
   // Save profile state as single object to localStorage
   const handleSave = (e) => {
@@ -167,7 +191,7 @@ export default function Profile() {
 
     // Show saved toast message
     setSaveSuccess(true);
-    showToast('Profile saved successfully to your workspace!', 'success');
+    addToast('Profile saved successfully to your workspace!', 'success');
     setTimeout(() => {
       setSaveSuccess(false);
     }, 3500);
@@ -585,21 +609,7 @@ export default function Profile() {
         <p className="empty-skills-msg">No skills added yet. Use the form above to add your first skill.</p>
       ) : (
         profile.skills.map((skill) => (
-          <div key={skill.id} className="skill-row">
-            <span className="skill-name-badge">{skill.name}</span>
-            <span className={`skill-level-pill level-${(skill.level || '').toLowerCase()}`}>
-              {skill.level}
-            </span>
-            <button
-              type="button"
-              onClick={() => handleRemoveSkill(skill.id)}
-              className="btn-remove-skill"
-              title="Remove Skill"
-              aria-label="Remove Skill"
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
+          <SkillRow key={skill.id} skill={skill} onRemove={handleRemoveSkill} />
         ))
       )}
     </div>

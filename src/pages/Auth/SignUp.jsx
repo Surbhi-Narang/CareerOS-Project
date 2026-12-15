@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../context/ToastContext';
 import InputField from '../../components/form/InputField';
 import './Auth.css';
 
@@ -13,7 +12,6 @@ import './Auth.css';
  */
 export default function SignUp() {
   const { signup } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
 
   // Plain React state for form inputs
@@ -94,11 +92,8 @@ export default function SignUp() {
     // Block submission if form has errors
     if (!isValid) return;
 
-    // Register user with mock AuthContext
+    // Register user with mock AuthContext (triggers unified auth notification)
     signup(formData.fullName.trim(), formData.email.trim(), formData.password);
-
-    // Show success toast notification
-    showToast('Account created successfully! Welcome to CareerOS.', 'success');
 
     // Clear form state
     setFormData({

@@ -7,7 +7,7 @@ import './Tracker.css';
  * Renders a 7-stage vertical stepper pipeline with visual states:
  * ✅ Completed | ⬤ Active (Pulsing) | ○ Upcoming | ❌ Rejected | 🎉 Offer Received
  */
-export default function ApplicationStepper({ stages, currentStageIndex, isRejected, isOfferReceived }) {
+const ApplicationStepper = React.memo(function ApplicationStepper({ stages, currentStageIndex, isRejected, isOfferReceived }) {
   return (
     <div className="stepper-pipeline">
       {stages.map((stageName, index) => {
@@ -72,4 +72,6 @@ export default function ApplicationStepper({ stages, currentStageIndex, isReject
       })}
     </div>
   );
-}
+});
+
+export default ApplicationStepper;

@@ -3,6 +3,45 @@ import { BookOpen, Search, ExternalLink, Youtube, FileText, GraduationCap } from
 import resourcesData from '../../data/resources.json';
 
 /**
+ * Memoized ResourceCard list item to avoid unnecessary re-renders.
+ */
+const ResourceCard = React.memo(function ResourceCard({ res }) {
+  return (
+    <div className="resource-card">
+      <div className="resource-card-top">
+        <div className="res-icon-box">
+          {res.category === 'YouTube' ? (
+            <Youtube size={22} className="cat-icon-red" />
+          ) : res.category === 'Article' ? (
+            <FileText size={22} className="cat-icon-blue" />
+          ) : (
+            <GraduationCap size={22} className="cat-icon-purple" />
+          )}
+        </div>
+        <span className={`category-badge cat-${res.category.toLowerCase()}`}>
+          {res.category}
+        </span>
+      </div>
+
+      <h3 className="resource-title">{res.title}</h3>
+      <p className="resource-desc">{res.description}</p>
+
+      <div className="resource-card-footer">
+        <a
+          href={res.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-outline btn-resource-link"
+        >
+          <span>Explore Resource</span>
+          <ExternalLink size={16} />
+        </a>
+      </div>
+    </div>
+  );
+});
+
+/**
  * ResourceLinks Tab Component (/interview-prep/resources)
  * Displays curated learning resources filtered by category and search text.
  */
@@ -66,37 +105,7 @@ export default function ResourceLinks() {
       ) : (
         <div className="resources-grid">
           {filteredResources.map((res) => (
-            <div key={res.id} className="resource-card">
-              <div className="resource-card-top">
-                <div className="res-icon-box">
-                  {res.category === 'YouTube' ? (
-                    <Youtube size={22} className="cat-icon-red" />
-                  ) : res.category === 'Article' ? (
-                    <FileText size={22} className="cat-icon-blue" />
-                  ) : (
-                    <GraduationCap size={22} className="cat-icon-purple" />
-                  )}
-                </div>
-                <span className={`category-badge cat-${res.category.toLowerCase()}`}>
-                  {res.category}
-                </span>
-              </div>
-
-              <h3 className="resource-title">{res.title}</h3>
-              <p className="resource-desc">{res.description}</p>
-
-              <div className="resource-card-footer">
-                <a
-                  href={res.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline btn-resource-link"
-                >
-                  <span>Explore Resource</span>
-                  <ExternalLink size={16} />
-                </a>
-              </div>
-            </div>
+            <ResourceCard key={res.id} res={res} />
           ))}
         </div>
       )}
